@@ -1,0 +1,38 @@
+# Copyright 2025 ZIL Project
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  GPIO driver for Zephyr-in-the-Loop (ZIL) Co-Simulation
+  
+  This GPIO controller exchanges pin states with an FMU via ZeroMQ.
+  Each GPIO pin is mapped to a variable ID that corresponds to an
+  FMI valueReference in the FMU's modelDescription.xml.
+
+compatible: "zephyr,gpio-zil"
+
+include: [gpio-controller.yaml, base.yaml]
+
+properties:
+  base-variable-id:
+    type: int
+    required: true
+    description: |
+      Base variable ID for GPIO pins. Each pin uses:
+      variable_id = base-variable-id + pin_number
+      
+      Example: base-variable-id = 1000
+        - Pin 0 maps to variable ID 1000
+        - Pin 1 maps to variable ID 1001
+        - etc.
+
+  ngpios:
+    type: int
+    required: true
+    description: Number of GPIO pins available
+
+  "#gpio-cells":
+    const: 2
+
+gpio-cells:
+  - pin
+  - flags

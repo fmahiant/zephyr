@@ -1,0 +1,20 @@
+# Copyright 2025 ZIL Project
+# SPDX-License-Identifier: Apache-2.0
+
+config ADC_ZIL
+	bool "ZIL ADC driver for FMU co-simulation"
+	default y
+	depends on DT_HAS_ZEPHYR_ADC_ZIL_ENABLED
+	help
+	  Enable the ZIL ADC driver for Zephyr-in-the-Loop co-simulation.
+	  This driver reads analog voltage values from an FMU via ZeroMQ.
+	  Each ADC channel is mapped to a variable ID that corresponds to an
+	  FMI valueReference in the FMU's modelDescription.xml.
+	  
+	  The FMU provides voltages in millivolts (Float64), which are
+	  converted to digital values based on the configured resolution
+	  and reference voltage.
+	  
+	  This driver is designed for use with the native_sim_zil board.
+	  
+	  If unsure, say N.

@@ -6,7 +6,7 @@
 config NATIVE_SIM_TIMER
 	bool "(POSIX) native_sim timer driver"
 	default y
-	depends on BOARD_NATIVE_SIM
+	depends on BOARD_NATIVE_SIM || BOARD_NATIVE_SIM_ZIL
 	select TICKLESS_CAPABLE
 	select TIMER_HAS_64BIT_CYCLE_COUNTER
 	select SYSTEM_TIMER_HAS_DISABLE_SUPPORT

@@ -1,0 +1,58 @@
+# Copyright 2025 ZIL Project
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  ADC driver for Zephyr-in-the-Loop (ZIL) Co-Simulation
+  
+  This ADC controller reads voltage values from an FMU via ZeroMQ.
+  Each ADC channel is mapped to a variable ID that corresponds to an
+  FMI valueReference in the FMU's modelDescription.xml.
+  
+  The FMU provides voltages in millivolts (Float64), which are converted
+  to digital values based on the configured resolution and reference voltage.
+
+compatible: "zephyr,adc-zil"
+
+include: adc-controller.yaml
+
+properties:
+  nchannels:
+    type: int
+    required: true
+    description: Number of ADC channels. Should be in 1-32 range.
+
+  base-variable-id:
+    type: int
+    required: true
+    description: |
+      Base variable ID for ADC channels. Each channel uses:
+      variable_id = base-variable-id + channel_number
+      
+      Example: base-variable-id = 2000
+        - Channel 0 maps to variable ID 2000
+        - Channel 1 maps to variable ID 2001
+        - etc.
+
+  ref-internal-mv:
+    type: int
+    default: 1200
+    description:
+      Internal reference voltage in mV. Used when ADC_REF_INTERNAL is selected.
+
+  ref-vdd-mv:
+    type: int
+    default: 3300
+    description:
+      VDD reference voltage in mV. Used when ADC_REF_VDD_X is selected.
+
+  ref-external0-mv:
+    type: int
+    default: 3300
+    description:
+      External reference 0 voltage in mV. Used when ADC_REF_EXTERNAL0 is selected.
+
+  ref-external1-mv:
+    type: int
+    default: 3300
+    description:
+      External reference 1 voltage in mV. Used when ADC_REF_EXTERNAL1 is selected.
