@@ -1,0 +1,8 @@
+boards:
+- name: native_sim_zil
+  full_name: Native simulator ZIL - native_sim_zil
+  vendor: zephyr
+  socs:
+  - name: native
+    variants:
+    - name: "64"

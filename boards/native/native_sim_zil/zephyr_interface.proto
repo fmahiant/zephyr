@@ -1,0 +1,109 @@
+syntax = "proto3";
+
+package zephyr.iface;
+
+// Zephyr Native Sim Interface via ZeroMQ
+// 
+// Pure generic message-based interface - no hardcoded concepts!
+// All data exchange is done via variable IDs mapped in modelDescription.xml
+
+// Variable data - can carry any type
+message VariableData {
+    int32 variable_id = 1;        // Variable identifier (= FMI valueReference)
+    oneof value {
+        double real_value = 2;
+        int32 int_value = 3;
+        bool bool_value = 4;
+        string string_value = 5;
+        bytes binary_value = 6;
+    }
+}
+
+// Batch of variables for efficient exchange
+message VariableBatch {
+    repeated VariableData variables = 1;
+}
+
+// Request/Response messages
+
+message PingRequest {
+}
+
+message PingResponse {
+    bool alive = 1;
+}
+
+message SetVariablesRequest {
+    repeated VariableData variables = 1;   // FMU outputs → Zephyr
+}
+
+message SetVariablesResponse {
+    bool success = 1;
+}
+
+message GetVariablesRequest {
+    repeated int32 variable_ids = 1;       // Request specific variables
+}
+
+message GetVariablesResponse {
+    repeated VariableData variables = 1;   // Zephyr inputs → FMU
+}
+
+message StepCompleteRequest {
+    double current_time = 1;
+}
+
+message StepCompleteResponse {
+    bool terminate_simulation = 1;  // Zephyr requests termination
+    bool event_handling_needed = 2; // Zephyr detected events
+    bool early_return = 3;           // Step incomplete, retry later
+    double last_successful_time = 4; // Time reached if early_return=true
+}
+
+// Simulation lifecycle messages
+
+message InitializeRequest {
+    double start_time = 1;
+    double stop_time = 2;
+    bool stop_time_defined = 3;
+    double tolerance = 4;
+    bool tolerance_defined = 5;
+}
+
+message InitializeResponse {
+    bool success = 1;
+    string error_message = 2;
+}
+
+message TerminateRequest {
+    double final_time = 1;
+}
+
+message TerminateResponse {
+    bool success = 1;
+}
+
+message ResetRequest {
+}
+
+message ResetResponse {
+    bool success = 1;
+}
+
+// Zephyr service definition
+service ZephyrService {
+    // Test connection
+    rpc Ping(PingRequest) returns (PingResponse);
+    
+    // Simulation lifecycle
+    rpc Initialize(InitializeRequest) returns (InitializeResponse);
+    rpc Terminate(TerminateRequest) returns (TerminateResponse);
+    rpc Reset(ResetRequest) returns (ResetResponse);
+    
+    // Variable exchange
+    rpc SetVariables(SetVariablesRequest) returns (SetVariablesResponse);
+    rpc GetVariables(GetVariablesRequest) returns (GetVariablesResponse);
+    
+    // Step synchronization
+    rpc StepComplete(StepCompleteRequest) returns (StepCompleteResponse);
+}

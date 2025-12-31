@@ -1,0 +1,57 @@
+# Copyright (c) 2023 Nordic Semiconductor ASA
+# Copyright (c) 2025 GARDENA GmbH
+# SPDX-License-Identifier: Apache-2.0
+
+config BOARD_NATIVE_SIM_ZIL
+	bool
+	select POSIX_ARCH_CONSOLE
+	select NATIVE_LIBRARY
+	select NATIVE_SIM_TIMER
+	select 64BIT if BOARD_NATIVE_SIM_ZIL_NATIVE_64
+	help
+	  Native simulator ZIL (Single Core) - Zephyr-in-the-Loop
+	  Will produce a console Linux process which can be executed natively.
+	  Extended with Software-in-Loop (SIL) capabilities for co-simulation
+	  with Modelica, Simulink, or other simulation tools.
+
+if BOARD_NATIVE_SIM_ZIL
+
+comment "Native Simulator ZIL (Single Core) options"
+
+config NATIVE_SIM_SLOWDOWN_TO_REAL_TIME
+	bool "Slow down execution to real time"
+	default n if ARCH_POSIX_LIBFUZZER
+	default y if BT_USERCHAN || !TEST
+	help
+	  When selected the execution of the process will be slowed down to real time.
+	  (if there is a lot of load it may be slower than real time)
+	  If deselected, the process will run as fast as possible.
+	  Note that this only decouples simulated time from real/wall time. In either
+	  case the zephyr kernel and application cannot tell the difference unless they
+	  interact with some other driver/device which runs at real time.
+
+config NATIVE_SIM_REBOOT
+	bool "Reboot support"
+	depends on REBOOT
+	help
+	  Enables the reboot implementation for the native sim executable.
+
+config NATIVE_SIM_ZIL_GRPC_PORT
+	int "gRPC server port for ZIL communication"
+	default 50051
+	help
+	  Port number for the gRPC server that receives FMU commands.
+	  The FMU proxy will connect to this port to synchronize time steps
+	  and exchange variable data.
+
+config NATIVE_SIM_ZIL_DEBUG
+	bool "Enable ZIL debug output"
+	default n
+	help
+	  Enable verbose debug output for ZIL co-simulation.
+	  Shows time synchronization events, step completions, and FMU interactions.
+
+source "boards/native/common/sdl/Kconfig"
+source "boards/native/common/extra_args/Kconfig"
+
+endif # BOARD_NATIVE_SIM_ZIL
