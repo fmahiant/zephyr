@@ -266,6 +266,9 @@ static int adc_zil_init(const struct device *dev)
 		return ret;
 	}
 
+	/* Unlock the context to make it available for the first read operation */
+	adc_context_unlock_unconditionally(&data->ctx);
+
 	LOG_INF("ADC ZIL initialized: controller=%u, channels=%u, base_var_id=%u",
 		cfg->controller_id, cfg->num_channels, cfg->base_variable_id);
 

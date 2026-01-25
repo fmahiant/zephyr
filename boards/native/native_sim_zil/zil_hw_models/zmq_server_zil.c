@@ -256,9 +256,7 @@ static void handle_set_variables(const uint8_t *data, size_t len)
     }
 
     const SetVariablesRequest *req = (const SetVariablesRequest *)data;
-    uint32_t count = req->count;
-    
-    nsi_print_trace("ZIL ZMQ: SetVariables received (%u variables)\n", count);
+    uint32_t count = req->count;    
 
     /* Parse variable data */
     const uint8_t *ptr = data + sizeof(SetVariablesRequest);
@@ -287,27 +285,27 @@ static void handle_set_variables(const uint8_t *data, size_t len)
             double value;
             memcpy(&value, ptr, sizeof(double));
             zil_set_variable_float64(var_id, value);
-            nsi_print_trace("  var[%d] = %.6f (float64)\n", var_id, value);
+            //nsi_print_trace("  var[%d] = %.6f (float64)\n", var_id, value);
             break;
         }
         case VAR_TYPE_INT32: {
             int32_t value;
             memcpy(&value, ptr, sizeof(int32_t));
             zil_set_variable_int32(var_id, value);
-            nsi_print_trace("  var[%d] = %d (int32)\n", var_id, value);
+            //nsi_print_trace("  var[%d] = %d (int32)\n", var_id, value);
             break;
         }
         case VAR_TYPE_UINT32: {
             uint32_t value;
             memcpy(&value, ptr, sizeof(uint32_t));
             zil_set_variable_uint32(var_id, value);
-            nsi_print_trace("  var[%d] = %u (uint32)\n", var_id, value);
+            //nsi_print_trace("  var[%d] = %u (uint32)\n", var_id, value);
             break;
         }
         case VAR_TYPE_BOOL: {
             uint8_t value = *ptr;
             zil_set_variable_bool(var_id, value != 0);
-            nsi_print_trace("  var[%d] = %s (bool)\n", var_id, value ? "true" : "false");
+            //nsi_print_trace("  var[%d] = %s (bool)\n", var_id, value ? "true" : "false");
             break;
         }
         default:
@@ -341,8 +339,6 @@ static void handle_get_variables(const uint8_t *data, size_t len)
     }
     
     const int32_t *variable_ids = (const int32_t *)(data + sizeof(GetVariablesRequest));
-    
-    nsi_print_trace("ZIL ZMQ: GetVariables received (%u variables)\n", count);
 
     /* Calculate response buffer size (worst case: all float64) */
     size_t max_response_size = sizeof(GetVariablesResponse) + 
@@ -492,8 +488,15 @@ static void handle_terminate(const uint8_t *data, size_t len)
     
     nsi_print_trace("ZIL ZMQ: Terminate received at %.6fs\n", final_time);
 
+    /* Stop the server thread gracefully before calling nsi_exit */
+    server_running = false;
+    
+    /* Small delay to allow thread to exit gracefully */
+    struct timespec ts = {.tv_sec = 0, .tv_nsec = 10000000}; /* 10ms */
+    nanosleep(&ts, NULL);
+    
     /* Cleanly exit the native simulator */
-	nsi_exit(0);
+    nsi_exit(0);
 }
 
 static void handle_reset(void)
@@ -556,6 +559,20 @@ static void *zmq_server_thread(void *arg)
         /* Get payload pointer */
         const uint8_t *payload = (const uint8_t *)zmq_msg_data(&zmq_msg) + sizeof(MessageHeader);
 
+        /* Start timing and log message arrival */
+        struct timespec start_time, end_time;
+        clock_gettime(CLOCK_MONOTONIC, &start_time);
+        
+        static struct timespec last_msg_time = {0, 0};
+        if (last_msg_time.tv_sec != 0) {
+            double gap_ms = (start_time.tv_sec - last_msg_time.tv_sec) * 1000.0 +
+                           (start_time.tv_nsec - last_msg_time.tv_nsec) / 1000000.0;
+            if (gap_ms > 100.0) {  // Only log gaps > 100ms
+                nsi_print_trace("ZIL ZMQ: Gap since last message: %.1f ms\n", gap_ms);
+            }
+        }
+        last_msg_time = start_time;
+
         /* Dispatch based on type */
         switch (msg_type) {
             case MSG_PING_REQUEST:
@@ -582,6 +599,25 @@ static void *zmq_server_thread(void *arg)
             default:
                 nsi_print_warning("ZIL ZMQ: Unknown request type: %d\n", msg_type);
                 break;
+        }
+
+        /* End timing and print */
+        clock_gettime(CLOCK_MONOTONIC, &end_time);
+        double elapsed_ms = (end_time.tv_sec - start_time.tv_sec) * 1000.0 +
+                           (end_time.tv_nsec - start_time.tv_nsec) / 1000000.0;
+        
+        const char *msg_name = "UNKNOWN";
+        switch (msg_type) {
+            case MSG_PING_REQUEST: msg_name = "PING"; break;
+            case MSG_INITIALIZE_REQUEST: msg_name = "INITIALIZE"; break;
+            case MSG_SET_VARIABLES_REQUEST: msg_name = "SET_VARIABLES"; break;
+            case MSG_GET_VARIABLES_REQUEST: msg_name = "GET_VARIABLES"; break;
+            case MSG_DO_STEP_REQUEST: msg_name = "DO_STEP"; break;
+            case MSG_TERMINATE_REQUEST: msg_name = "TERMINATE"; break;
+            case MSG_RESET_REQUEST: msg_name = "RESET"; break;
+        }
+        if (elapsed_ms > 10.0) {
+            nsi_print_warning("ZIL ZMQ: %s handled in %.3f ms (slow)\n", msg_name, elapsed_ms);
         }
 
         zmq_msg_close(&zmq_msg);

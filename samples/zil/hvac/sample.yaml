@@ -1,0 +1,13 @@
+sample:
+  name: HVAC Sample Application
+common:
+  tags:
+    - adc
+    - hvac
+  depends_on: adc
+  filter: dt_node_has_prop("/zephyr,user","io-channels")
+
+tests:
+  sample.zil.hvac:
+    platform_allow:
+      - native_sim_zil

@@ -9,7 +9,6 @@ zephyr_library_sources(
   cpu_wait.c
   nsi_if.c
   irq_handler.c
-  misc.c
   posix_arch_if.c
 )
 

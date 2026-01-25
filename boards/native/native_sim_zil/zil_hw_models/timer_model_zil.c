@@ -85,7 +85,7 @@ static void zil_timer_event_callback(void)
 {
 	pthread_mutex_lock(&zil_mutex);
 	
-	nsi_print_trace("ZIL: Step completed at %.6fs\n", zil_current_time);
+	//nsi_print_trace("ZIL: Step completed at %.6fs\n", zil_current_time);
 	
 	/* Mark that we've reached the target time */
 	zil_last_successful_time = zil_current_time + zil_communication_step_size;
@@ -98,8 +98,6 @@ static void zil_timer_event_callback(void)
 	zil_next_event_time = NSI_NEVER;
 	
 	pthread_mutex_unlock(&zil_mutex);
-	
-	nsi_print_trace("ZIL: Waiting for next DoStep...\n");
 	
 	/* Wait for next DoStep from FMU - this blocks the main thread */
 	zil_wait_for_fmu_step();
@@ -163,10 +161,7 @@ bool zil_timer_do_step(double current_time, double communication_step_size)
 	double next_time_sec = current_time + communication_step_size;
 	zil_next_event_time = (uint64_t)(next_time_sec * 1e6);
 	
-	nsi_print_trace("ZIL: DoStep @%.6fs -> %.6fs (step #%llu, next_event=%llu us)\n",
-			current_time, next_time_sec,
-			(unsigned long long)zil_step_count,
-			(unsigned long long)zil_next_event_time);
+
 	zil_step_count++;
 
 	/* Check stop condition */
@@ -332,8 +327,6 @@ void zil_wait_for_fmu_step(void)
 	/* Wait for DoStep call from FMU */
 	while (!zil_do_step_received && !zil_terminate_requested) {
 		zil_wait_count++;
-		nsi_print_trace("Waiting for DoStep (wait #%llu)...\n",
-			(unsigned long long)zil_wait_count);
 		pthread_cond_wait(&zil_step_ready, &zil_mutex);
 	}
 

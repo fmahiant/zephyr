@@ -61,9 +61,9 @@ class DTSParser:
         },
         'zephyr,adc-zil': {
             'type': 'Float64',
-            'causality': 'parameter',  # Changed from 'input' - parameters can be continuous
-            'variability': 'tunable',   # Changed from 'continuous' - tunable means settable during simulation
-            'unit': None,               # Removed 'mV' - not in standard unit definitions
+            'causality': 'input',
+            'variability': 'continuous',
+            'unit': None,
             'count_property': 'nchannels',
             'name_format': '{node}_ch{idx}_mv',
             'description': 'ADC channel {idx} voltage in millivolts',
@@ -251,8 +251,8 @@ class ModelDescriptionGenerator:
         # DefaultExperiment
         exp = ET.SubElement(root, 'DefaultExperiment')
         exp.set('startTime', '0.0')
-        exp.set('stopTime', '10.0')
-        exp.set('stepSize', '0.01')
+        exp.set('stopTime', '3600.0')
+        exp.set('stepSize', '5.0')
         
         # ModelVariables
         model_vars = ET.SubElement(root, 'ModelVariables')

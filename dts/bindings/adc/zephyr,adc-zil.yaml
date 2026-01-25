@@ -56,3 +56,6 @@ properties:
     default: 3300
     description:
       External reference 1 voltage in mV. Used when ADC_REF_EXTERNAL1 is selected.
+
+io-channel-cells:
+  - input
